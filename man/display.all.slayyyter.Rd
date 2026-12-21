@@ -29,9 +29,8 @@ colors are selected in sequential order from the full palette instead. Default i
 \item{dark}{Draw on a dark background? Default is FALSE.}
 }
 \description{
-Shows every palette as a tracklist, grouped by album in track order. Each row shows the
-song title, the palette name to use in code underneath it, and the colors. A dot marks
-colorblind-friendly palettes.
+Shows every palette as a tracklist, grouped by album in track order. Each palette's name
+sits above its colors. A dot marks colorblind-friendly palettes.
 }
 \examples{
 # All Palettes

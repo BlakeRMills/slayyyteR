@@ -239,9 +239,8 @@ scale_fill_slayyyter_c <- function(palette_name, direction=1, ...){
 
 #' View all Available Palettes
 #'
-#' Shows every palette as a tracklist, grouped by album in track order. Each row shows the
-#' song title, the palette name to use in code underneath it, and the colors. A dot marks
-#' colorblind-friendly palettes.
+#' Shows every palette as a tracklist, grouped by album in track order. Each palette's name
+#' sits above its colors. A dot marks colorblind-friendly palettes.
 #'
 #' @param n Number of requested colors. If n is left blank, the full palette is shown.
 #' @param colorblind_only Should only colorblind friendly palettes be shown? Default is FALSE.
@@ -301,7 +300,8 @@ display.all.slayyyter <- function(n, sequential = FALSE, colorblind_only = FALSE
   invisible(pal_names)
 }
 
-# Draws palettes as an album tracklist: one column per album, one row per palette
+# Draws palettes as an album tracklist: one column per album, one row per palette,
+# with the palette name above its colors
 slayyyter_tracklist <- function(pal_names, get_cols, dark = FALSE, show_title = TRUE){
 
   all_names <- names(SlayyyterPalettes)
@@ -317,13 +317,6 @@ slayyyter_tracklist <- function(pal_names, get_cols, dark = FALSE, show_title = 
   sub  <- if(dark){"#8f8790"}else{"#8a8a8a"}
   rule <- if(dark){"#2c272e"}else{"#e6e6e6"}
 
-  # Text size that fits a width (and a row height), never larger than max_cex
-  fit_cex <- function(label, width, max_cex, font = 1, family = ""){
-    w <- strwidth(label, units = "user", cex = 1, font = font, family = family)
-    h <- strheight("M", units = "user", cex = 1, font = font, family = family)
-    min(max_cex, width / w, 0.36 / h)
-  }
-
   n_cols <- length(albums)
   rows <- max(vapply(albums, function(a) length(a$pals), integer(1)))
   top <- if(show_title){1.75}else{0.9}
@@ -334,47 +327,56 @@ slayyyter_tracklist <- function(pal_names, get_cols, dark = FALSE, show_title = 
   plot.window(xlim = c(0, n_cols), ylim = c(-(rows + if(any_cb){0.5}else{0.1}), top),
               xaxs = "i", yaxs = "i")
 
+  # One shared text size for every palette name, so the rows look even:
+  # the largest size at which the longest name still fits
+  shown <- unlist(lapply(albums, `[[`, "pals"))
+  m_height <- strheight("M", units = "user", cex = 1, font = 2)
+  name_cex <- min(0.85,
+                  0.87 / max(strwidth(shown, units = "user", cex = 1, font = 2)),
+                  0.20 / m_height)
+  album_titles <- vapply(albums, `[[`, "", "title")
+  head_cex <- min(1.05,
+                  0.94 / max(strwidth(album_titles, units = "user", cex = 1, font = 2)),
+                  0.45 / m_height)
+
   if(show_title){
-    text(n_cols / 2, 1.3, "slayyyteR", font = 2, col = ink,
-         cex = fit_cex("slayyyteR", n_cols * 0.6, 2.2, font = 2))
+    text(n_cols / 2, 1.3, "slayyyteR", font = 2, col = ink, cex = head_cex * 1.8)
   }
 
-  lab_w <- 0.40
   for(k in seq_along(albums)){
     a <- albums[[k]]
     x0 <- (k - 1) + 0.03
     x1 <- k - 0.03
-    text(x0, 0.45, a$title, adj = c(0, 0.5), font = 2, col = ink,
-         cex = fit_cex(a$title, x1 - x0, 1.05, font = 2))
+    text(x0, 0.45, a$title, adj = c(0, 0.5), font = 2, col = ink, cex = head_cex)
     segments(x0, 0.08, x1, 0.08, col = ink, lwd = 1.2)
 
     for(i in seq_along(a$pals)){
       nm <- a$pals[i]
-      p <- SlayyyterPalettes[[nm]]
       y <- -i + 0.5
       cols <- get_cols(nm)
       nn <- length(cols)
 
-      text(x0, y + 0.14, p$title, adj = c(0, 0.5), font = 2, col = ink,
-           cex = fit_cex(p$title, lab_w - 0.02, 0.95, font = 2))
-      text(x0, y - 0.2, nm, adj = c(0, 0.5), family = "mono", col = sub,
-           cex = fit_cex(nm, lab_w - 0.02, 0.72, family = "mono"))
+      text(x0, y + 0.31, nm, adj = c(0, 0.5), font = 2, col = ink, cex = name_cex)
 
-      sx0 <- x0 + lab_w
+      yb <- y - 0.42
+      yt <- y + 0.1
       sx1 <- x1 - 0.05
-      w <- (sx1 - sx0) / nn
+      w <- (sx1 - x0) / nn
       g <- if(nn <= 30){w * 0.05}else{0}
-      rect(sx0 + (seq_len(nn) - 1) * w + g / 2, y - 0.36, sx0 + seq_len(nn) * w - g / 2, y + 0.36,
+      rect(x0 + (seq_len(nn) - 1) * w + g / 2, yb, x0 + seq_len(nn) * w - g / 2, yt,
            col = cols, border = NA)
 
-      if(isTRUE(p$colorblind)){points(x1 - 0.022, y, pch = 16, cex = 1.1, col = ink)}
+      if(isTRUE(SlayyyterPalettes[[nm]]$colorblind)){
+        points(x1 - 0.022, (yb + yt) / 2, pch = 16, cex = 1.1, col = ink)
+      }
       if(i < length(a$pals)){segments(x0, y - 0.5, x1, y - 0.5, col = rule, lwd = 0.6)}
     }
   }
 
   if(any_cb){
     points(0.038, -(rows + 0.15), pch = 16, cex = 0.9, col = ink)
-    text(0.055, -(rows + 0.15), "colorblind-friendly", adj = c(0, 0.5), cex = 0.75, col = sub)
+    text(0.055, -(rows + 0.15), "colorblind-friendly", adj = c(0, 0.5),
+         cex = max(0.7, name_cex * 0.85), col = sub)
   }
 }
 
