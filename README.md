@@ -1,10 +1,10 @@
-# slayyyteR <img align="right" src="PaletteImages/Examples/AllPalettesDark.png" width=360>
-Color palettes inspired by the music videos from Slayyyter's albums *WOR\$T GIRL IN AMERICA* and *wor\$t man in america*. There are 21 palettes, one for each video, and 10 of them are colorblind-friendly. Every palette was pulled from stills of its music video.
+# slayyyteR
+Color palettes inspired by the music videos from Slayyyter's albums *WOR\$T GIRL IN AMERICA* and *wor\$t man in america*. There are 21 palettes, and 10 of them are colorblind-friendly.
 
 This is the sister package to [`MetBrewer`](https://github.com/BlakeRMills/MetBrewer) and [`MoMAColors`](https://github.com/BlakeRMills/MoMAColors). Structure of the package was based on coding from the [`PNWColors`](https://github.com/jakelawlor/PNWColors) and [`wesanderson`](https://github.com/karthik/wesanderson) packages.
 
 For requests, questions, comments, concerns, or any thing else, feel free to reach out to me:<br />
-My Website: [Here](https://www.blakerobertmills.com)<br /> Twitter: [Here](https://twitter.com/BlakeRobMills)<br /> LinkedIn: [Here](https://www.linkedin.com/in/blake-m-79a74513a/) <br />Email: blakerobertmills@gmail.com
+My Website: [Here](https://www.blakerobertmills.com)<br /> Twitter: [Here](https://x.com/BlakeRobMills)<br /> LinkedIn: [Here](https://www.linkedin.com/in/blakermills/) <br />Email: blakerobertmills@gmail.com
 
 # Content
 [Installation](#install-package)
@@ -223,35 +223,78 @@ display.all.slayyyter(dark = TRUE)
 
 ## ggplot2 Examples
 
-Here are also some ways you can incorporate this package into {ggplot2}
+Here are also some ways you can incorporate this package into {ggplot2}. The examples below also use {dplyr}, {gapminder}, and {urbnmapr}.
 
 ```r
-ggplot(data=iris, aes(x=Species, y=Petal.Length, fill=Species)) +
-  geom_violin(colour=NA) +
-  scale_fill_manual(values=slayyyter.colors("old_flings", 3))
+mpg %>%
+  group_by(class) %>%
+  summarise(hwy = mean(hwy)) %>%
+  mutate(class = reorder(class, -hwy)) %>%
+  ggplot(aes(x = class, y = hwy, fill = class)) +
+  geom_col(width = 0.75) +
+  scale_fill_slayyyter_d("hymn") +
+  labs(x = NULL, y = "Average highway MPG") +
+  theme_minimal() +
+  theme(legend.position = "none", panel.grid.major.x = element_blank())
 ```
-![gg1](PaletteImages/Examples/FillExample.png)
+![gg1](PaletteImages/Examples/BarExample.png)
 
 ```r
-ggplot(data=iris, aes(x=Sepal.Length, y=Sepal.Width, color=Species)) +
-  geom_point(size=2.5) +
-  scale_color_slayyyter_d("cannibalism")
+ggplot(diamonds, aes(x = cut, fill = clarity)) +
+  geom_bar(position = "fill", width = 0.8, colour = "white", linewidth = 0.25) +
+  scale_y_continuous(labels = scales::label_percent()) +
+  scale_fill_slayyyter_d("brand_new_chanels") +
+  labs(x = NULL, y = NULL) +
+  theme_minimal() +
+  theme(panel.grid.major.x = element_blank())
 ```
-![gg2](PaletteImages/Examples/ColorExample.png)
+![gg2](PaletteImages/Examples/StackedBarExample.png)
 
 ```r
-ggplot(data=economics_long, aes(x=date, y=value01, colour=variable)) +
-  geom_line(linewidth=0.8) +
-  scale_color_slayyyter_d("dance")
+library(gapminder)
+gapminder %>%
+  filter(year == 2007) %>%
+  ggplot(aes(x = gdpPercap, y = lifeExp, size = pop, fill = continent)) +
+  geom_point(shape = 21, colour = "white", stroke = 0.3, alpha = 0.9) +
+  scale_x_log10(labels = scales::label_dollar(accuracy = 1)) +
+  scale_size(range = c(1.5, 14), guide = "none") +
+  scale_fill_slayyyter_d("cannibalism") +
+  guides(fill = guide_legend(override.aes = list(size = 5))) +
+  labs(x = "GDP per capita", y = "Life expectancy", fill = NULL) +
+  theme_minimal()
 ```
-![gg3](PaletteImages/Examples/LineExample.png)
+![gg3](PaletteImages/Examples/ScatterExample.png)
 
 ```r
-ggplot(data=faithfuld, aes(x=waiting, y=eruptions, fill=density)) +
-  geom_raster(interpolate=TRUE) +
-  scale_fill_slayyyter_c("brittany_murphy")
+air <- data.frame(year = rep(1949:1960, each = 12),
+                  month = factor(rep(month.abb, 12), levels = month.abb),
+                  passengers = as.numeric(AirPassengers))
+
+ggplot(air, aes(x = year, y = month, fill = passengers)) +
+  geom_tile(colour = "white", linewidth = 0.5) +
+  scale_fill_slayyyter_c("dance") +
+  scale_x_continuous(breaks = 1949:1960, expand = c(0, 0)) +
+  scale_y_discrete(limits = rev) +
+  labs(x = NULL, y = NULL, fill = "Passengers\n(thousands)") +
+  theme_minimal() +
+  theme(panel.grid = element_blank())
 ```
-![gg4](PaletteImages/Examples/GradientFillExample.png)
+![gg4](PaletteImages/Examples/HeatmapExample.png)
+
+```r
+library(urbnmapr)
+countydata %>%
+  left_join(counties, by = "county_fips") %>%
+  filter(state_name == "Nebraska") %>%
+  ggplot(aes(long, lat, group = group, fill = medhhincome)) +
+  geom_polygon(colour = "white", linewidth = 0.25) +
+  scale_fill_slayyyter_c("prayer", labels = scales::label_dollar()) +
+  coord_fixed(1.3) +
+  labs(fill = "Median household\nincome") +
+  theme_void()
+```
+![gg5](PaletteImages/Examples/NebraskaExample.png)
+
 
 ## Colorblind Friendly Checking
 Colorblind-friendliness was checked using the [`colorblindcheck`](https://nowosad.github.io/colorblindcheck/) package by Jakub Nowosad, under deuteranopia, protanopia, and tritanopia.
@@ -279,7 +322,7 @@ slayyyteR::colorblind.friendly.slayyyter("hymn")
 You can see how a palette looks on four sample charts (stacked areas, a scatter plot, a line chart, and a continuous gradient) using test.plots.slayyyter. The sample data is the same every time, so palettes can be compared side by side.
 
 ```r
-test.plots.slayyyter("cannibalism")
+test.plots.slayyyter("nekromantik")
 ```
 ![Test1](PaletteImages/Examples/TestPlots.png)
 
