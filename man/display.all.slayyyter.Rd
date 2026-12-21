@@ -9,32 +9,40 @@ display.all.slayyyter(
   sequential = FALSE,
   colorblind_only = FALSE,
   direction = 1,
-  override_order = FALSE
+  override_order = FALSE,
+  dark = FALSE
 )
 }
 \arguments{
-\item{n}{Number of requested colors. If n is left blank, default palette is returned.}
+\item{n}{Number of requested colors. If n is left blank, the full palette is shown.}
 
-\item{sequential}{Should palettes displayed all at once, or one at a time. Default is all at once (FALSE).}
+\item{sequential}{Should palettes be displayed all at once, or one at a time. Default is all at once (FALSE).}
 
-\item{colorblind_only}{Should only colorblind friendly palettes be returned? Default is set to FALSE.}
+\item{colorblind_only}{Should only colorblind friendly palettes be shown? Default is FALSE.}
 
 \item{direction}{Sets order of colors. Default palette is 1. If direction is -1, palette color order is reversed}
 
 \item{override_order}{Colors are picked from palette to maximize readability and aesthetics. This means
 that colors are not always selected in sequential order from the full palette. If override_order is set to TRUE,
 colors are selected in sequential order from the full palette instead. Default is FALSE.}
+
+\item{dark}{Draw on a dark background? Default is FALSE.}
 }
 \description{
-Function for viewing all palettes available in slayyyteR
+Shows every palette as a tracklist, grouped by album in track order. Each row shows the
+song title, the palette name to use in code underneath it, and the colors. A dot marks
+colorblind-friendly palettes.
 }
 \examples{
 # All Palettes
-display.all.slayyyter(sequential = FALSE, colorblind_only = FALSE)
+display.all.slayyyter()
+
+# On a dark background
+display.all.slayyyter(dark = TRUE)
 
 # All Colorblind Palettes
-display.all.slayyyter(sequential = FALSE, colorblind_only = TRUE)
+display.all.slayyyter(colorblind_only = TRUE)
 
 # 3 Colors of all Palettes
-display.all.slayyyter(3, sequential = FALSE, colorblind_only = FALSE)
+display.all.slayyyter(3)
 }

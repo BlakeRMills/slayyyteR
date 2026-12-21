@@ -239,25 +239,32 @@ scale_fill_slayyyter_c <- function(palette_name, direction=1, ...){
 
 #' View all Available Palettes
 #'
-#' Function for viewing all palettes available in slayyyteR
+#' Shows every palette as a tracklist, grouped by album in track order. Each row shows the
+#' song title, the palette name to use in code underneath it, and the colors. A dot marks
+#' colorblind-friendly palettes.
 #'
-#' @param n Number of requested colors. If n is left blank, default palette is returned.
-#' @param colorblind_only Should only colorblind friendly palettes be returned? Default is set to FALSE.
-#' @param sequential Should palettes displayed all at once, or one at a time. Default is all at once (FALSE).
+#' @param n Number of requested colors. If n is left blank, the full palette is shown.
+#' @param colorblind_only Should only colorblind friendly palettes be shown? Default is FALSE.
+#' @param sequential Should palettes be displayed all at once, or one at a time. Default is all at once (FALSE).
+#' @param dark Draw on a dark background? Default is FALSE.
 #' @inheritParams slayyyter.colors
 #' @examples
 #' # All Palettes
-#' display.all.slayyyter(sequential = FALSE, colorblind_only = FALSE)
+#' display.all.slayyyter()
+#'
+#' # On a dark background
+#' display.all.slayyyter(dark = TRUE)
 #'
 #' # All Colorblind Palettes
-#' display.all.slayyyter(sequential = FALSE, colorblind_only = TRUE)
+#' display.all.slayyyter(colorblind_only = TRUE)
 #'
 #' # 3 Colors of all Palettes
-#' display.all.slayyyter(3, sequential = FALSE, colorblind_only = FALSE)
+#' display.all.slayyyter(3)
 #' @export
-#' @importFrom graphics par polygon
+#' @importFrom graphics par plot.new plot.window points rect segments strheight strwidth text
 
-display.all.slayyyter <- function(n, sequential = FALSE, colorblind_only = FALSE, direction = 1, override_order=FALSE){
+display.all.slayyyter <- function(n, sequential = FALSE, colorblind_only = FALSE, direction = 1,
+                                  override_order = FALSE, dark = FALSE){
 
   if(colorblind_only){
     pal_names <- if(missing(n)){colorblind_slayyyter_palettes}else{
@@ -267,40 +274,107 @@ display.all.slayyyter <- function(n, sequential = FALSE, colorblind_only = FALSE
     pal_names <- names(SlayyyterPalettes)
   }
 
-  N <- length(pal_names)
-  if(N == 0){stop("No palettes matching search criteria exist.")}
+  if(length(pal_names) == 0){stop("No palettes matching search criteria exist.")}
 
   old_par <- par(no.readonly = TRUE)
   on.exit(par(old_par))
 
-  # n may be missing here: plot_palette() then uses the full palette
-  plot_palette <- function(name, n){
-    par(mar = c(0.1,0.1,1,0.1))
-    nn <- if(missing(n)){length(slayyyter.colors(name))}else{n}
-    cols <- slayyyter.colors(name, nn, direction = direction, override_order = override_order)
-    plot(0,type='n',bty='n',xaxt='n',yaxt='n',xlab='',ylab='',
-         ylim = c(0,1),xlim=c(0,nn), main = name)
-    for(j in 1:nn){
-      polygon(x = c(j-1,j-1,j,j),
-              y = c(0,1,1,0),
-              border = NA,
-              col = cols[j])
+  # Colors for one palette: the full palette left to right, or the first n by call order
+  has_n <- !missing(n)
+  get_cols <- function(name){
+    if(!has_n){
+      cols <- SlayyyterPalettes[[name]][[1]]
+      if(direction == -1){rev(cols)}else{cols}
+    }else{
+      as.vector(slayyyter.colors(name, n, direction = direction, override_order = override_order))
     }
   }
 
   if(sequential){
-    for(i in 1:N){
-      plot_palette(pal_names[i], n)
-      if(i < N){cat("Hit 'Enter' for next palette"); readline()}
+    for(i in seq_along(pal_names)){
+      slayyyter_tracklist(pal_names[i], get_cols, dark = dark, show_title = FALSE)
+      if(i < length(pal_names)){cat("Hit 'Enter' for next palette"); readline()}
     }
   }else{
-    # Grid grows with the number of palettes (6 x 6 for 36, 2 x 1 for 2)
-    n_rows <- ceiling(sqrt(N))
-    n_cols <- ceiling(N / n_rows)
-    par(mfrow = c(n_rows, n_cols))
-    for(i in 1:N){
-      plot_palette(pal_names[i], n)
+    slayyyter_tracklist(pal_names, get_cols, dark = dark, show_title = TRUE)
+  }
+  invisible(pal_names)
+}
+
+# Draws palettes as an album tracklist: one column per album, one row per palette
+slayyyter_tracklist <- function(pal_names, get_cols, dark = FALSE, show_title = TRUE){
+
+  all_names <- names(SlayyyterPalettes)
+  split_at <- which(all_names == "brand_new_chanels")
+  albums <- list(
+    list(title = "WOR$T GIRL IN AMERICA", pals = intersect(all_names[seq_len(split_at - 1)], pal_names)),
+    list(title = "wor$t man in america", pals = intersect(all_names[split_at:length(all_names)], pal_names))
+  )
+  albums <- Filter(function(a) length(a$pals) > 0, albums)
+
+  bg   <- if(dark){"#0d0b0f"}else{"white"}
+  ink  <- if(dark){"#f4eef2"}else{"#1a1a1a"}
+  sub  <- if(dark){"#8f8790"}else{"#8a8a8a"}
+  rule <- if(dark){"#2c272e"}else{"#e6e6e6"}
+
+  # Text size that fits a width (and a row height), never larger than max_cex
+  fit_cex <- function(label, width, max_cex, font = 1, family = ""){
+    w <- strwidth(label, units = "user", cex = 1, font = font, family = family)
+    h <- strheight("M", units = "user", cex = 1, font = font, family = family)
+    min(max_cex, width / w, 0.36 / h)
+  }
+
+  n_cols <- length(albums)
+  rows <- max(vapply(albums, function(a) length(a$pals), integer(1)))
+  top <- if(show_title){1.75}else{0.9}
+  any_cb <- any(vapply(pal_names, function(x) isTRUE(SlayyyterPalettes[[x]]$colorblind), logical(1)))
+
+  par(bg = bg, mar = c(0.5, 0.8, 0.5, 0.8))
+  plot.new()
+  plot.window(xlim = c(0, n_cols), ylim = c(-(rows + if(any_cb){0.5}else{0.1}), top),
+              xaxs = "i", yaxs = "i")
+
+  if(show_title){
+    text(n_cols / 2, 1.3, "slayyyteR", font = 2, col = ink,
+         cex = fit_cex("slayyyteR", n_cols * 0.6, 2.2, font = 2))
+  }
+
+  lab_w <- 0.40
+  for(k in seq_along(albums)){
+    a <- albums[[k]]
+    x0 <- (k - 1) + 0.03
+    x1 <- k - 0.03
+    text(x0, 0.45, a$title, adj = c(0, 0.5), font = 2, col = ink,
+         cex = fit_cex(a$title, x1 - x0, 1.05, font = 2))
+    segments(x0, 0.08, x1, 0.08, col = ink, lwd = 1.2)
+
+    for(i in seq_along(a$pals)){
+      nm <- a$pals[i]
+      p <- SlayyyterPalettes[[nm]]
+      y <- -i + 0.5
+      cols <- get_cols(nm)
+      nn <- length(cols)
+
+      text(x0, y + 0.14, p$title, adj = c(0, 0.5), font = 2, col = ink,
+           cex = fit_cex(p$title, lab_w - 0.02, 0.95, font = 2))
+      text(x0, y - 0.2, nm, adj = c(0, 0.5), family = "mono", col = sub,
+           cex = fit_cex(nm, lab_w - 0.02, 0.72, family = "mono"))
+
+      sx0 <- x0 + lab_w
+      sx1 <- x1 - 0.05
+      w <- (sx1 - sx0) / nn
+      g <- if(nn <= 30){w * 0.05}else{0}
+      rect(sx0 + (seq_len(nn) - 1) * w + g / 2, y - 0.36, sx0 + seq_len(nn) * w - g / 2, y + 0.36,
+           col = cols, border = NA)
+
+      if(isTRUE(p$colorblind)){points(x1 - 0.022, y, pch = 16, cex = 1.1, col = ink)}
+      if(i < length(a$pals)){segments(x0, y - 0.5, x1, y - 0.5, col = rule, lwd = 0.6)}
     }
+  }
+
+  if(any_cb){
+    points(0.038, -(rows + 0.15), pch = 16, cex = 0.9, col = ink)
+    text(0.055, -(rows + 0.15), "colorblind-friendly", adj = c(0, 0.5), cex = 0.75, col = sub)
   }
 }
 
