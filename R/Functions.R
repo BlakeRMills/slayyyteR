@@ -1,0 +1,451 @@
+# Function for generating palettes
+
+#' Slayyyter Palette Generator
+#'
+#' Color palettes inspired by the colors in the music videos from Slayyyter's albums WOR$T GIRL IN AMERICA
+#' and wor$t man in america. Complete list of palette colors and the videos that inspired them can be found \href{https://github.com/BlakeRMills/slayyyteR}{on GitHub}.
+#' Use \code{\link{colorblind.friendly.slayyyter}} to check whether palettes are colorblind-friendly.
+#'
+#' @eval palette_names_doc("@param palette_name Name of palette, such as \\code{\"parking_lot\"}. The song title works too (\\code{\"PARKING LOT\"}, \\code{\"i think he's got a girl\"}): case, spaces and punctuation are ignored. Choices are:")
+#' @param n Number of desired colors. If number of requested colors is beyond the scope of the palette,
+#' colors are automatically interpolated. If n is not provided, the length of the palette is used.
+#' @param type Either "continuous" or "discrete". Use continuous if you want to automatically
+#' interpolate between colors.
+#' @param direction Sets order of colors. Default palette is 1. If direction is -1, palette color order is reversed
+#' @param override_order Colors are picked from palette to maximize readability and aesthetics. This means
+#' that colors are not always selected in sequential order from the full palette. If override_order is set to TRUE,
+#' colors are selected in sequential order from the full palette instead. Default is FALSE.
+#' @param return_hex Default is FALSE. If TRUE, hex codes of colors will be returned in addition to the palette.
+#' @return A vector of colors.
+#' @examples
+#' slayyyter.colors(names(SlayyyterPalettes)[1])
+#' slayyyter.colors(names(SlayyyterPalettes)[1], n = 3)
+#' slayyyter.colors(names(SlayyyterPalettes)[1], n = 50, type = "continuous")
+#' @keywords colors
+#' @export
+slayyyter.colors <- function(palette_name, n, type = c("discrete", "continuous"), direction = c(1, -1), override_order = FALSE, return_hex = FALSE) {
+
+  `%notin%` <- Negate(`%in%`)
+
+  palette_name <- resolve_slayyyter_name(palette_name)
+  palette <- SlayyyterPalettes[[palette_name]]
+
+  if (missing(n)) {
+    n <- length(palette[[1]])
+  }
+
+  if (missing(direction)) {
+    direction <- 1
+  }
+
+  if (direction %notin% c(1, -1)){
+    stop("Direction not valid. Please use 1 for standard palette or -1 for reversed palette.")
+  }
+
+  if (missing(type)) {
+    if(n > length(palette[[1]])){type <- "continuous"}
+    else{type <- "discrete"}
+  }
+
+  type <- match.arg(type)
+
+
+  if (type == "discrete" && n > length(palette[[1]])) {
+    stop("Number of requested colors greater than what discrete palette can offer, \n use continuous instead.")
+  }
+
+  continuous <-  if(direction==1){grDevices::colorRampPalette(palette[[1]])(n)
+  }else{
+    grDevices::colorRampPalette(rev(palette[[1]]))(n)}
+
+  discrete <- if(direction==1 & override_order==FALSE){
+    palette[[1]][which(palette[[2]] %in% c(1:n)==TRUE)]
+  }else if(direction==-1 & override_order==FALSE){
+    rev(palette[[1]][which(palette[[2]] %in% c(1:n)==TRUE)])
+  } else if(direction==1 & override_order==TRUE){
+    palette[[1]][1:n]
+  } else{
+    rev(palette[[1]])[1:n]
+  }
+
+  out <- switch(type,
+                continuous = continuous,
+                discrete = discrete
+  )
+  if(return_hex==TRUE){print(as.vector(out))}
+  structure(out, class = "slayyyter_palette", name = palette_name)
+
+}
+
+
+# Function for printing palette
+
+#' @export
+#' @importFrom grDevices rgb
+#' @importFrom graphics rect par image text
+print.slayyyter_palette <- function(x, ...) {
+  n <- length(x)
+  old <- par(mar = c(0.5, 0.5, 0.5, 0.5))
+  on.exit(par(old))
+
+  image(1:n, 1, as.matrix(1:n), col = x,
+        ylab = "", xaxt = "n", yaxt = "n", bty = "n")
+
+  rect(0, 0.92, n + 1, 1.08, col = rgb(1, 1, 1, 0.8), border = NA)
+  text((n + 1) / 2, 1, labels = attr(x, "name"), cex = 2.5, family = "serif")
+  invisible(x)
+}
+
+
+#' Names of colorblind-friendly palettes
+#'
+#' Lists all palettes that are colorblind-friendly in the package.
+#' To be colorblind-friendly, all colors in the palettes must be distinguishable with deuteranopia, protanopia, and tritanopia.
+#' Built from the \code{colorblind} value of each palette in \code{\link{SlayyyterPalettes}}.
+#' Use \code{\link{slayyyter.colors}} to construct palettes or \code{\link{colorblind.friendly.slayyyter}} to test for colorblind-friendliness.
+#'
+#' @export
+colorblind_slayyyter_palettes <- names(Filter(function(x) isTRUE(x$colorblind), SlayyyterPalettes))
+
+# Checks whether a palette is colorblind-friendly
+
+#' Colorblind-Friendly Palette Check
+#'
+#' Checks whether a palette is colorblind-friendly. Colorblind-friendliness tested using the 'colorblindcheck' package.
+#' To be colorblind-friendly, all colors in the palettes must be distinguishable with deuteranopia, protanopia, and tritanopia.
+#'
+#' @inheritParams slayyyter.colors
+#' @examples
+#' colorblind.friendly.slayyyter(names(SlayyyterPalettes)[1])
+#' @return TRUE/FALSE value whether palette is colorblind-friendly
+#' @export
+colorblind.friendly.slayyyter <- function(palette_name){
+
+  palette_name <- resolve_slayyyter_name(palette_name)
+  friendly <- palette_name %in% colorblind_slayyyter_palettes
+
+  return(friendly)
+}
+
+
+
+# slayyyteR palettes for plotting with ggplot2
+
+#' slayyyteR palettes for plotting with ggplot2
+#'
+#' Function for using \code{slayyyteR} color schemes in \code{ggplot2}. Use \code{\link{scale_color_slayyyter_d}} and \code{\link{scale_fill_slayyyter_d}}
+#' for discrete scales and \code{\link{scale_color_slayyyter_c}} and \code{\link{scale_fill_slayyyter_c}} for continuous scales.
+#'
+#' @inheritParams slayyyter.colors
+#' @param ... Other arguments passed on to \code{\link[ggplot2]{discrete_scale}}
+#' @import ggplot2
+#' @examples
+#' library(ggplot2)
+#' ggplot(data=iris, aes(x=Sepal.Length, y=Sepal.Width, color=Species)) +
+#' geom_point() +
+#' scale_color_slayyyter_d(names(SlayyyterPalettes)[1])
+#' @export
+scale_color_slayyyter_d <- function(palette_name, direction = 1, override_order = FALSE, ...) {
+  ggplot2::discrete_scale(
+    aesthetics = "colour",
+    palette = function(n) slayyyter.colors(palette_name = palette_name, n = n, direction = direction, override_order = override_order),
+    ...
+  )
+}
+
+#' @rdname scale_color_slayyyter_d
+#' @export
+scale_colour_slayyyter_d <- scale_color_slayyyter_d
+
+#' slayyyteR palettes for plotting with ggplot2
+#'
+#' Function for using \code{slayyyteR} color schemes in \code{ggplot2}. Use \code{\link{scale_color_slayyyter_d}} and \code{\link{scale_fill_slayyyter_d}}
+#' for discrete scales and \code{\link{scale_color_slayyyter_c}} and \code{\link{scale_fill_slayyyter_c}} for continuous scales.
+#'
+#' @inheritParams slayyyter.colors
+#' @param ... Other arguments passed on to \code{\link[ggplot2]{discrete_scale}}
+#' @import ggplot2
+#' @examples
+#' library(ggplot2)
+#' ggplot(data=iris, aes(x=Species, y=Sepal.Length, fill=Species)) +
+#' geom_violin() +
+#' scale_fill_slayyyter_d(names(SlayyyterPalettes)[1])
+#' @export
+scale_fill_slayyyter_d <- function(palette_name, direction = 1, override_order = FALSE, ...) {
+  ggplot2::discrete_scale(
+    aesthetics = "fill",
+    palette = function(n) slayyyter.colors(palette_name = palette_name, n = n, direction = direction, override_order = override_order),
+    ...
+  )
+}
+
+#' slayyyteR palettes for plotting with ggplot2
+#'
+#' Function for using \code{slayyyteR} color schemes in \code{ggplot2}. Use \code{\link{scale_color_slayyyter_d}} and \code{\link{scale_fill_slayyyter_d}}
+#' for discrete scales and \code{\link{scale_color_slayyyter_c}} and \code{\link{scale_fill_slayyyter_c}} for continuous scales.
+#'
+#' @inheritParams slayyyter.colors
+#' @param ... Other arguments passed on to \code{\link[ggplot2]{scale_color_gradientn}}
+#' @import ggplot2
+#' @examples
+#' library(ggplot2)
+#' ggplot(data=iris, aes(x=Sepal.Length, y=Sepal.Width, color=Sepal.Length)) +
+#' geom_point() +
+#' scale_color_slayyyter_c(names(SlayyyterPalettes)[1], direction=-1)
+#' @export
+scale_color_slayyyter_c <- function(palette_name, direction=1, ...){
+
+  `%notin%` <- Negate(`%in%`)
+
+  if (direction %notin% c(1, -1)){
+    stop("Direction not valid. Please use 1 for standard palette or -1 for reversed palette.")
+  }
+
+  scale_color_gradientn(colors=slayyyter.colors(palette_name=palette_name, direction=direction, override_order = FALSE),
+                        ...)
+}
+
+#' @rdname scale_color_slayyyter_c
+#' @export
+scale_colour_slayyyter_c <- scale_color_slayyyter_c
+
+#' slayyyteR palettes for plotting with ggplot2
+#'
+#' Function for using \code{slayyyteR} color schemes in \code{ggplot2}. Use \code{\link{scale_color_slayyyter_d}} and \code{\link{scale_fill_slayyyter_d}}
+#' for discrete scales and \code{\link{scale_color_slayyyter_c}} and \code{\link{scale_fill_slayyyter_c}} for continuous scales.
+#'
+#' @inheritParams slayyyter.colors
+#' @param ... Other arguments passed on to \code{\link[ggplot2]{scale_fill_gradientn}}
+#' @import ggplot2
+#' @examples
+#' library(ggplot2)
+#' ggplot(data=faithfuld, aes(x=waiting, y=eruptions, fill=density)) +
+#' geom_raster() +
+#' scale_fill_slayyyter_c(names(SlayyyterPalettes)[1])
+#' @export
+scale_fill_slayyyter_c <- function(palette_name, direction=1, ...){
+
+  `%notin%` <- Negate(`%in%`)
+
+  if (direction %notin% c(1, -1)){
+    stop("Direction not valid. Please use 1 for standard palette or -1 for reversed palette.")
+  }
+
+  scale_fill_gradientn(colors=slayyyter.colors(palette_name=palette_name, direction=direction, override_order = FALSE),
+                       ...)
+}
+
+
+
+#' View all Available Palettes
+#'
+#' Function for viewing all palettes available in slayyyteR
+#'
+#' @param n Number of requested colors. If n is left blank, default palette is returned.
+#' @param colorblind_only Should only colorblind friendly palettes be returned? Default is set to FALSE.
+#' @param sequential Should palettes displayed all at once, or one at a time. Default is all at once (FALSE).
+#' @inheritParams slayyyter.colors
+#' @examples
+#' # All Palettes
+#' display.all.slayyyter(sequential = FALSE, colorblind_only = FALSE)
+#'
+#' # All Colorblind Palettes
+#' display.all.slayyyter(sequential = FALSE, colorblind_only = TRUE)
+#'
+#' # 3 Colors of all Palettes
+#' display.all.slayyyter(3, sequential = FALSE, colorblind_only = FALSE)
+#' @export
+#' @importFrom graphics par polygon
+
+display.all.slayyyter <- function(n, sequential = FALSE, colorblind_only = FALSE, direction = 1, override_order=FALSE){
+
+  if(colorblind_only){
+    pal_names <- if(missing(n)){colorblind_slayyyter_palettes}else{
+      names(Filter(function(x) isTRUE(x$colorblind) && length(x[[1]]) >= n, SlayyyterPalettes))
+    }
+  }else{
+    pal_names <- names(SlayyyterPalettes)
+  }
+
+  N <- length(pal_names)
+  if(N == 0){stop("No palettes matching search criteria exist.")}
+
+  old_par <- par(no.readonly = TRUE)
+  on.exit(par(old_par))
+
+  # n may be missing here: plot_palette() then uses the full palette
+  plot_palette <- function(name, n){
+    par(mar = c(0.1,0.1,1,0.1))
+    nn <- if(missing(n)){length(slayyyter.colors(name))}else{n}
+    cols <- slayyyter.colors(name, nn, direction = direction, override_order = override_order)
+    plot(0,type='n',bty='n',xaxt='n',yaxt='n',xlab='',ylab='',
+         ylim = c(0,1),xlim=c(0,nn), main = name)
+    for(j in 1:nn){
+      polygon(x = c(j-1,j-1,j,j),
+              y = c(0,1,1,0),
+              border = NA,
+              col = cols[j])
+    }
+  }
+
+  if(sequential){
+    for(i in 1:N){
+      plot_palette(pal_names[i], n)
+      if(i < N){cat("Hit 'Enter' for next palette"); readline()}
+    }
+  }else{
+    # Grid grows with the number of palettes (6 x 6 for 36, 2 x 1 for 2)
+    n_rows <- ceiling(sqrt(N))
+    n_cols <- ceiling(N / n_rows)
+    par(mfrow = c(n_rows, n_cols))
+    for(i in 1:N){
+      plot_palette(pal_names[i], n)
+    }
+  }
+}
+
+#' View Sample Visualization for Palettes
+#'
+#' Creates four sample visualizations for testing how a palette looks.
+#'
+#' @inheritParams slayyyter.colors
+#' @examples
+#' test.plots.slayyyter(names(SlayyyterPalettes)[1])
+#' @export
+#' @importFrom cowplot ggdraw plot_grid draw_label
+#' @importFrom stats rnorm runif setNames
+#' @importFrom utils adist head
+
+test.plots.slayyyter <- function(palette_name, n, direction=1, override_order=FALSE){
+
+  palette_name <- resolve_slayyyter_name(palette_name)
+
+  if(missing(n)){
+    n <- length(slayyyter.colors(palette_name))
+  }
+
+  if(n > 26){
+    stop("Cannot create visualization when requesting more than 26 colors.")
+  }
+
+  type <- if(n > length(slayyyter.colors(palette_name))){"continuous"}else{"discrete"}
+
+  test_pal <- slayyyter.colors(palette_name, n, type, direction, override_order, return_hex = FALSE)
+
+  pie_plot <- ggplot() +
+    geom_bar(aes(x=1:n, y=runif(n, 2, 3), fill=letters[1:n]), stat="identity") +
+    coord_polar() +
+    scale_x_continuous(expand = c(0, 0.04)) +
+    scale_fill_manual(values=test_pal) +
+    theme_void() +
+    theme(legend.position = "none",
+          plot.background = element_rect(color="white", fill="white"))
+
+  stream <- data.frame(
+    x = rep(1:10, n),
+    y = runif(10 * n, 0, 3),
+    col = sort(rep(letters[1:n], 10))
+  )
+
+  stream_plot <- ggplot(stream, aes(x = .data$x, y = .data$y, fill = .data$col)) +
+    geom_area(position = "stack", colour = "transparent") +
+    scale_x_continuous(expand = c(0, 0.04)) +
+    scale_fill_manual(values = test_pal) +
+    theme_void() +
+    theme(legend.position = "none",
+          plot.background = element_rect(colour = "white", fill = "white"))
+
+  violin_plot <- ggplot() +
+    geom_violin(aes(x=sort(rep(1:n, 15)), y=rnorm(15*n, 0, 0.75), fill=sort(rep(letters[1:n], 15))), color="transparent") +
+    scale_x_continuous(expand = c(0, 0.04)) +
+    scale_fill_manual(values=test_pal) +
+    theme_void() +
+    theme(legend.position = "none",
+          plot.background = element_rect(color="white", fill="white"))
+
+  bars_plot <- ggplot() +
+    geom_bar(aes(x=rep(1:5, n), y=runif(5*n, 0, 5), fill=sort(rep(letters[1:n], 5))), stat="identity", position = "stack") +
+    scale_x_continuous(expand = c(0, 0.04)) +
+    scale_fill_manual(values=test_pal) +
+    theme_void() +
+    theme(legend.position = "none",
+          plot.background = element_rect(color="white", fill="white"))
+
+
+  title <- ggdraw() + draw_label(palette_name, fontface = "bold", x = 0.5, hjust = 0.5, size = 20)
+  grid <- plot_grid(pie_plot, stream_plot, violin_plot, bars_plot,  nrow=2)
+  test_grid <- plot_grid(title, grid, ncol=1, rel_heights = c(0.1, 1)) +
+    theme(plot.background = element_rect(color="white", fill="white"))
+
+  print(test_grid)
+}
+
+
+# Writes the list of palette names into the help pages each time
+# devtools::document() runs, so the lists never need editing by hand.
+palette_names_doc <- function(prefix) {
+  paste(prefix, paste0("\\code{", names(SlayyyterPalettes), "}", collapse = ", "))
+}
+
+
+# Palette name matching ----------------------------------------------------
+
+# Turns any spelling of a palette name or song title into one matching key:
+# lowercase, "$" read as "s", and everything except letters and numbers
+# removed. "I THINK HE'S GOT A GIRL", "i_think_hes_got_a_girl" and
+# "IThinkHesGotAGirl" all become "ithinkhesgotagirl".
+slayyyter_key <- function(x) {
+  x <- tolower(x)
+  x <- gsub("$", "s", x, fixed = TRUE)
+  gsub("[^a-z0-9]", "", x)
+}
+
+# Every key that reaches a palette: one from its name, one from its song title,
+# and one from the title with "$" left out (so "brand new chanel" works as well
+# as "brand new chanel$"). Returns a named vector, key = palette name.
+slayyyter_keys <- function() {
+  pal_names <- names(SlayyyterPalettes)
+  titles <- vapply(SlayyyterPalettes, function(p) {
+    if (is.null(p$title)) "" else p$title
+  }, character(1), USE.NAMES = FALSE)
+  keys <- c(slayyyter_key(pal_names), slayyyter_key(titles),
+            slayyyter_key(gsub("$", "", titles, fixed = TRUE)))
+  owners <- rep(pal_names, 3)
+  keep <- nzchar(keys) & !duplicated(paste(keys, owners))
+  stats::setNames(owners[keep], keys[keep])
+}
+
+# Up to three palette names that look like what the user typed: names that
+# contain it (or are contained in it), or that are a few letters away.
+suggest_slayyyter_names <- function(key) {
+  if (!nzchar(key)) return(character(0))
+  pal_names <- names(SlayyyterPalettes)
+  keys <- slayyyter_key(pal_names)
+  contains <- vapply(keys, function(k) grepl(key, k, fixed = TRUE) || grepl(k, key, fixed = TRUE), logical(1))
+  dist <- as.vector(utils::adist(key, keys))
+  close <- dist <= max(2, ceiling(nchar(key) * 0.3))
+  hits <- which(contains | close)
+  hits <- hits[order(dist[hits])]
+  utils::head(pal_names[hits], 3)
+}
+
+# Returns the palette name that `palette_name` refers to, or stops with a
+# message that suggests the closest palettes.
+resolve_slayyyter_name <- function(palette_name) {
+  if (!is.character(palette_name) || length(palette_name) != 1 || is.na(palette_name)) {
+    stop("palette_name must be a single palette name, such as \"parking_lot\". ",
+         "Use names(SlayyyterPalettes) to see all palettes.", call. = FALSE)
+  }
+
+  key <- slayyyter_key(palette_name)
+  lookup <- slayyyter_keys()
+  match <- unique(lookup[names(lookup) == key])
+  if (length(match) == 1) return(match)
+
+  msg <- paste0("Palette \"", palette_name, "\" does not exist.")
+  suggestions <- suggest_slayyyter_names(key)
+  if (length(suggestions) > 0) {
+    msg <- paste0(msg, " Did you mean ", paste0("\"", suggestions, "\"", collapse = " or "), "?")
+  }
+  stop(msg, "\nUse names(SlayyyterPalettes) to see all palettes.", call. = FALSE)
+}
