@@ -1,0 +1,21 @@
+Package: slayyyteR
+Title: Color Palettes Inspired by Slayyyter's Music Videos
+Version: 0.1.0
+Authors@R: 
+    person("Blake Robert", "Mills", email = "blakerobertmills@gmail.com", role = c("aut", "cre"))
+Description: Color palettes inspired by the music videos from Slayyyter's albums
+    'WOR$T GIRL IN AMERICA' and 'wor$t man in america', with helpers for using
+    them in 'ggplot2'. Colorblind-friendliness checked with the 'colorblindcheck'
+    package.
+URL: https://github.com/BlakeRMills/slayyyteR
+BugReports: https://github.com/BlakeRMills/slayyyteR/issues
+Imports: 
+    ggplot2 (>= 3.5.0),
+    cowplot,
+    grDevices,
+    graphics,
+    stats,
+    utils
+License: MIT + file LICENSE
+Encoding: UTF-8
+RoxygenNote: 7.3.1
