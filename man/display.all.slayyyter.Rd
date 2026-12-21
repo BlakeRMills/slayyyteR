@@ -10,7 +10,7 @@ display.all.slayyyter(
   colorblind_only = FALSE,
   direction = 1,
   override_order = FALSE,
-  dark = FALSE
+  dark = getOption("slayyyteR.dark", FALSE)
 )
 }
 \arguments{
@@ -26,7 +26,7 @@ display.all.slayyyter(
 that colors are not always selected in sequential order from the full palette. If override_order is set to TRUE,
 colors are selected in sequential order from the full palette instead. Default is FALSE.}
 
-\item{dark}{Draw on a dark background? Default is FALSE.}
+\item{dark}{Draw on a dark background? Defaults to \code{getOption("slayyyteR.dark", FALSE)}.}
 }
 \description{
 Shows every palette as a tracklist, grouped by album in track order. Each palette's name

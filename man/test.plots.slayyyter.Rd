@@ -4,7 +4,13 @@
 \alias{test.plots.slayyyter}
 \title{View Sample Visualization for Palettes}
 \usage{
-test.plots.slayyyter(palette_name, n, direction = 1, override_order = FALSE)
+test.plots.slayyyter(
+  palette_name,
+  n,
+  direction = 1,
+  override_order = FALSE,
+  dark = getOption("slayyyteR.dark", FALSE)
+)
 }
 \arguments{
 \item{palette_name}{Name of palette, such as \code{"parking_lot"}. The song title works too (\code{"PARKING LOT"}, \code{"i think he's got a girl"}): case, spaces and punctuation are ignored. Choices are: \code{dance}, \code{beat_up_chanels}, \code{cannibalism}, \code{crank}, \code{gas_station}, \code{yes_goddd}, \code{unknown_loverz}, \code{old_flings}, \code{im_actually_kinda_famous}, \code{what_is_it_like_to_be_liked}, \code{prayer}, \code{brittany_murphy}, \code{brand_new_chanels}, \code{crank_2}, \code{dollars}, \code{nekromantik}, \code{i_think_hes_got_a_girl}, \code{hey_boyyy}, \code{parking_lot}, \code{perfect_woman}, \code{hymn}}
@@ -17,10 +23,15 @@ colors are automatically interpolated. If n is not provided, the length of the p
 \item{override_order}{Colors are picked from palette to maximize readability and aesthetics. This means
 that colors are not always selected in sequential order from the full palette. If override_order is set to TRUE,
 colors are selected in sequential order from the full palette instead. Default is FALSE.}
+
+\item{dark}{Draw on a dark background? Defaults to \code{getOption("slayyyteR.dark", FALSE)}.}
 }
 \description{
-Creates four sample visualizations for testing how a palette looks.
+Shows a palette on four sample charts: stacked areas, a scatter plot, a line chart
+and a continuous gradient. The sample data is the same every time, so palettes can
+be compared side by side.
 }
 \examples{
-test.plots.slayyyter(names(SlayyyterPalettes)[1])
+test.plots.slayyyter("cannibalism")
+test.plots.slayyyter("parking_lot", dark = TRUE)
 }

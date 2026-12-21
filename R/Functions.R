@@ -284,7 +284,7 @@ scale_fill_slayyyter_c <- function(palette_name, direction=1, ...){
 #' @param n Number of requested colors. If n is left blank, the full palette is shown.
 #' @param colorblind_only Should only colorblind friendly palettes be shown? Default is FALSE.
 #' @param sequential Should palettes be displayed all at once, or one at a time. Default is all at once (FALSE).
-#' @param dark Draw on a dark background? Default is FALSE.
+#' @param dark Draw on a dark background? Defaults to \code{getOption("slayyyteR.dark", FALSE)}.
 #' @inheritParams slayyyter.colors
 #' @examples
 #' # All Palettes
@@ -302,7 +302,7 @@ scale_fill_slayyyter_c <- function(palette_name, direction=1, ...){
 #' @importFrom graphics par plot.new plot.window points rect segments strheight strwidth text
 
 display.all.slayyyter <- function(n, sequential = FALSE, colorblind_only = FALSE, direction = 1,
-                                  override_order = FALSE, dark = FALSE){
+                                  override_order = FALSE, dark = getOption("slayyyteR.dark", FALSE)){
 
   if(colorblind_only){
     pal_names <- if(missing(n)){colorblind_slayyyter_palettes}else{
@@ -421,78 +421,130 @@ slayyyter_tracklist <- function(pal_names, get_cols, dark = FALSE, show_title = 
 
 #' View Sample Visualization for Palettes
 #'
-#' Creates four sample visualizations for testing how a palette looks.
+#' Shows a palette on four sample charts: stacked areas, a scatter plot, a line chart
+#' and a continuous gradient. The sample data is the same every time, so palettes can
+#' be compared side by side.
 #'
 #' @inheritParams slayyyter.colors
+#' @param dark Draw on a dark background? Defaults to \code{getOption("slayyyteR.dark", FALSE)}.
 #' @examples
-#' test.plots.slayyyter(names(SlayyyterPalettes)[1])
+#' test.plots.slayyyter("cannibalism")
+#' test.plots.slayyyter("parking_lot", dark = TRUE)
 #' @export
 #' @importFrom cowplot ggdraw plot_grid draw_label
-#' @importFrom stats rnorm runif setNames
+#' @importFrom stats rnorm runif setNames spline
 #' @importFrom utils adist head
 
-test.plots.slayyyter <- function(palette_name, n, direction=1, override_order=FALSE){
+test.plots.slayyyter <- function(palette_name, n, direction = 1, override_order = FALSE,
+                                 dark = getOption("slayyyteR.dark", FALSE)){
 
   palette_name <- resolve_slayyyter_name(palette_name)
+  full_n <- length(SlayyyterPalettes[[palette_name]][[1]])
 
-  if(missing(n)){
-    n <- length(slayyyter.colors(palette_name))
-  }
-
+  if(missing(n)){n <- full_n}
   if(n > 26){
     stop("Cannot create visualization when requesting more than 26 colors.")
   }
 
-  type <- if(n > length(slayyyter.colors(palette_name))){"continuous"}else{"discrete"}
+  type <- if(n > full_n){"continuous"}else{"discrete"}
+  test_pal <- as.vector(slayyyter.colors(palette_name, n, type, direction, override_order))
+  gradient <- as.vector(slayyyter.colors(palette_name, 100, "continuous", direction))
+  groups <- factor(LETTERS[seq_len(n)], levels = LETTERS[seq_len(n)])
 
-  test_pal <- slayyyter.colors(palette_name, n, type, direction, override_order, return_hex = FALSE)
+  bg   <- if(dark){"#0d0b0f"}else{"white"}
+  ink  <- if(dark){"#f4eef2"}else{"#1a1a1a"}
+  sub  <- if(dark){"#8f8790"}else{"#8a8a8a"}
+  grid <- if(dark){"#241f26"}else{"#ececec"}
 
-  pie_plot <- ggplot() +
-    geom_bar(aes(x=1:n, y=runif(n, 2, 3), fill=letters[1:n]), stat="identity") +
-    coord_polar() +
-    scale_x_continuous(expand = c(0, 0.04)) +
-    scale_fill_manual(values=test_pal) +
-    theme_void() +
+  # Same sample data every time, without changing the user's random seed
+  if(exists(".Random.seed", envir = globalenv())){
+    old_seed <- get(".Random.seed", envir = globalenv())
+    on.exit(assign(".Random.seed", old_seed, envir = globalenv()), add = TRUE)
+  }else{
+    on.exit(suppressWarnings(rm(".Random.seed", envir = globalenv())), add = TRUE)
+  }
+  set.seed(2026)
+
+  chart_theme <- theme_minimal(base_size = 9) +
     theme(legend.position = "none",
-          plot.background = element_rect(color="white", fill="white"))
+          plot.title = element_text(colour = sub, size = 9, margin = margin(b = 6)),
+          plot.background = element_rect(colour = bg, fill = bg),
+          panel.grid.major = element_line(colour = grid, linewidth = 0.3),
+          panel.grid.minor = element_blank(),
+          axis.text = element_blank(),
+          axis.title = element_blank(),
+          plot.margin = margin(10, 12, 10, 12))
 
-  stream <- data.frame(
-    x = rep(1:10, n),
-    y = runif(10 * n, 0, 3),
-    col = sort(rep(letters[1:n], 10))
-  )
-
-  stream_plot <- ggplot(stream, aes(x = .data$x, y = .data$y, fill = .data$col)) +
-    geom_area(position = "stack", colour = "transparent") +
-    scale_x_continuous(expand = c(0, 0.04)) +
+  # Stacked areas: smooth bumps for each group
+  x <- seq(1, 12, length.out = 120)
+  area <- do.call(rbind, lapply(seq_len(n), function(i){
+    pts <- runif(12, 0.4, 2)
+    data.frame(x = x, y = spline(1:12, pts, n = 120)$y, g = groups[i])
+  }))
+  area$y <- pmax(area$y, 0.05)
+  area_plot <- ggplot(area, aes(.data$x, .data$y, fill = .data$g)) +
+    geom_area(colour = bg, linewidth = 0.25) +
     scale_fill_manual(values = test_pal) +
-    theme_void() +
-    theme(legend.position = "none",
-          plot.background = element_rect(colour = "white", fill = "white"))
+    scale_x_continuous(expand = c(0, 0)) +
+    scale_y_continuous(expand = expansion(c(0, 0.05))) +
+    labs(title = "Stacked areas") +
+    chart_theme
 
-  violin_plot <- ggplot() +
-    geom_violin(aes(x=sort(rep(1:n, 15)), y=rnorm(15*n, 0, 0.75), fill=sort(rep(letters[1:n], 15))), color="transparent") +
-    scale_x_continuous(expand = c(0, 0.04)) +
-    scale_fill_manual(values=test_pal) +
-    theme_void() +
-    theme(legend.position = "none",
-          plot.background = element_rect(color="white", fill="white"))
+  # Scatter: one cluster per group, spread around a circle so each color has its own space
+  angle <- 2 * pi * (seq_len(n) - 1) / n + runif(n, -0.15, 0.15)
+  centers <- data.frame(cx = 5 + 3.6 * cos(angle), cy = 5 + 3.6 * sin(angle))
+  spread <- min(0.9, 6 / n)
+  pts <- do.call(rbind, lapply(seq_len(n), function(i){
+    data.frame(x = rnorm(22, centers$cx[i], spread), y = rnorm(22, centers$cy[i], spread), g = groups[i])
+  }))
+  scatter_plot <- ggplot(pts, aes(.data$x, .data$y, fill = .data$g)) +
+    geom_point(shape = 21, size = 2.4, colour = bg, stroke = 0.35, alpha = 0.95) +
+    scale_fill_manual(values = test_pal) +
+    labs(title = "Scatter") +
+    chart_theme
 
-  bars_plot <- ggplot() +
-    geom_bar(aes(x=rep(1:5, n), y=runif(5*n, 0, 5), fill=sort(rep(letters[1:n], 5))), stat="identity", position = "stack") +
-    scale_x_continuous(expand = c(0, 0.04)) +
-    scale_fill_manual(values=test_pal) +
-    theme_void() +
-    theme(legend.position = "none",
-          plot.background = element_rect(color="white", fill="white"))
+  # Lines: a smooth trend for each group
+  lines <- do.call(rbind, lapply(seq_len(n), function(i){
+    pts <- cumsum(rnorm(10, 0.15, 1)) + i * 0.4
+    data.frame(x = x[x <= 10], y = spline(1:10, pts, n = sum(x <= 10))$y, g = groups[i])
+  }))
+  line_plot <- ggplot(lines, aes(.data$x, .data$y, colour = .data$g)) +
+    geom_line(linewidth = 1, lineend = "round") +
+    scale_colour_manual(values = test_pal) +
+    scale_x_continuous(expand = c(0, 0)) +
+    labs(title = "Lines") +
+    chart_theme
 
+  # Continuous: a smooth field drawn with the full palette as a gradient
+  field <- expand.grid(x = seq(0, 1, length.out = 70), y = seq(0, 1, length.out = 50))
+  field$z <- sin(field$x * 5.5) * cos(field$y * 4) + 0.6 * sin((field$x + field$y) * 7) +
+    0.3 * cos(field$x * 11 - field$y * 3)
+  gradient_plot <- ggplot(field, aes(.data$x, .data$y, fill = .data$z)) +
+    geom_raster(interpolate = TRUE) +
+    scale_fill_gradientn(colours = gradient) +
+    scale_x_continuous(expand = c(0, 0)) +
+    scale_y_continuous(expand = c(0, 0)) +
+    labs(title = "Continuous") +
+    chart_theme +
+    theme(panel.grid.major = element_blank())
 
-  title <- ggdraw() + draw_label(palette_name, fontface = "bold", x = 0.5, hjust = 0.5, size = 20)
-  grid <- plot_grid(pie_plot, stream_plot, violin_plot, bars_plot,  nrow=2)
-  test_grid <- plot_grid(title, grid, ncol=1, rel_heights = c(0.1, 1)) +
-    theme(plot.background = element_rect(color="white", fill="white"))
+  # Title row: palette name, plus a colorblind label when it applies
+  cb <- isTRUE(SlayyyterPalettes[[palette_name]]$colorblind)
+  title <- ggdraw() +
+    theme(plot.background = element_rect(colour = bg, fill = bg)) +
+    draw_label(palette_name, fontface = "bold", colour = ink, size = 18,
+               x = 0.02, hjust = 0)
+  if(cb){
+    title <- title + draw_label("\u25CF colorblind-friendly", colour = sub, size = 9,
+                                x = 0.98, hjust = 1)
+  }
+
+  charts <- plot_grid(area_plot, scatter_plot, line_plot, gradient_plot, nrow = 2)
+  test_grid <- plot_grid(title, charts, ncol = 1, rel_heights = c(0.09, 1)) +
+    theme(plot.background = element_rect(colour = bg, fill = bg))
 
   print(test_grid)
+  invisible(test_grid)
 }
 
 
