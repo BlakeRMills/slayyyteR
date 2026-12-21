@@ -80,19 +80,58 @@ slayyyter.colors <- function(palette_name, n, type = c("discrete", "continuous")
 
 # Function for printing palette
 
+#' Print a slayyyteR palette
+#'
+#' Draws the palette with its name above the colors and each color's hex code
+#' underneath. Set \code{options(slayyyteR.dark = TRUE)} to draw on a dark background.
+#'
+#' @param x A palette made by \code{\link{slayyyter.colors}}.
+#' @param ... Not used.
 #' @export
-#' @importFrom grDevices rgb
-#' @importFrom graphics rect par image text
+#' @importFrom graphics par plot.new plot.window points rect strheight strwidth text
 print.slayyyter_palette <- function(x, ...) {
-  n <- length(x)
-  old <- par(mar = c(0.5, 0.5, 0.5, 0.5))
+  cols <- as.vector(x)
+  n <- length(cols)
+  name <- attr(x, "name")
+  dark <- isTRUE(getOption("slayyyteR.dark", FALSE))
+
+  bg  <- if(dark){"#0d0b0f"}else{"white"}
+  ink <- if(dark){"#f4eef2"}else{"#1a1a1a"}
+  sub <- if(dark){"#8f8790"}else{"#8a8a8a"}
+
+  old <- par(bg = bg, mar = c(0.6, 0.8, 0.6, 0.8))
   on.exit(par(old))
+  plot.new()
+  plot.window(xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i")
 
-  image(1:n, 1, as.matrix(1:n), col = x,
-        ylab = "", xaxt = "n", yaxt = "n", bty = "n")
+  show_hex <- n <= 16
+  m_height <- strheight("M", units = "user", cex = 1, font = 2)
 
-  rect(0, 0.92, n + 1, 1.08, col = rgb(1, 1, 1, 0.8), border = NA)
-  text((n + 1) / 2, 1, labels = attr(x, "name"), cex = 2.5, family = "serif")
+  # Name and colorblind marker above the colors
+  name_cex <- min(1.6, 0.8 / strwidth(name, units = "user", cex = 1, font = 2), 0.08 / m_height)
+  text(0, 0.93, name, adj = c(0, 0.5), font = 2, col = ink, cex = name_cex)
+  if(isTRUE(SlayyyterPalettes[[name]]$colorblind)){
+    lab_cex <- name_cex * 0.55
+    text(1, 0.93, "colorblind-friendly", adj = c(1, 0.5), col = sub, cex = lab_cex)
+    lab_w <- strwidth("colorblind-friendly", units = "user", cex = lab_cex)
+    points(1 - lab_w - 0.02, 0.93, pch = 16, col = ink, cex = lab_cex * 1.3)
+  }
+
+  # Colors, with a thin gap between them when there are few enough to tell apart
+  yb <- if(show_hex){0.11}else{0.02}
+  yt <- 0.85
+  w <- 1 / n
+  g <- if(n <= 30){w * 0.04}else{0}
+  rect((seq_len(n) - 1) * w + g / 2, yb, seq_len(n) * w - g / 2, yt, col = cols,
+       border = if(g == 0){cols}else{NA}, lwd = 0.5)
+
+  # Hex codes under each color
+  if(show_hex){
+    hex <- toupper(cols)
+    hex_cex <- min(0.8, (w - g) * 0.9 / max(strwidth(hex, units = "user", cex = 1)),
+                   0.045 / strheight("M", units = "user", cex = 1))
+    text((seq_len(n) - 0.5) * w, 0.05, hex, col = sub, cex = hex_cex)
+  }
   invisible(x)
 }
 
