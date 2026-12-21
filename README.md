@@ -1,10 +1,10 @@
 # slayyyteR <img align="right" src="PaletteImages/Examples/AllPalettesDark.png" width=360>
-Color palettes inspired by the music videos from Slayyyter's albums *WOR\$T GIRL IN AMERICA* and *wor\$t man in america*. There are 21 palettes, one for each video, and 10 of them are colorblind-friendly. Every palette was pulled from stills of its music video.
+Color palettes inspired by the music videos from Slayyyter's albums *WOR\$T GIRL IN AMERICA* and *wor\$t man in america*. There are 21 palettes, and 10 of them are colorblind-friendly.
 
 This is the sister package to [`MetBrewer`](https://github.com/BlakeRMills/MetBrewer) and [`MoMAColors`](https://github.com/BlakeRMills/MoMAColors). Structure of the package was based on coding from the [`PNWColors`](https://github.com/jakelawlor/PNWColors) and [`wesanderson`](https://github.com/karthik/wesanderson) packages.
 
 For requests, questions, comments, concerns, or any thing else, feel free to reach out to me:<br />
-My Website: [Here](https://www.blakerobertmills.com)<br /> Twitter: [Here](https://twitter.com/BlakeRobMills)<br /> LinkedIn: [Here](https://www.linkedin.com/in/blake-m-79a74513a/) <br />Email: blakerobertmills@gmail.com
+My Website: [Here](https://www.blakerobertmills.com)<br /> Twitter: [Here](https://x.com/BlakeRobMills)<br /> LinkedIn: [Here](https://www.linkedin.com/in/blakermills/) <br />Email: blakerobertmills@gmail.com
 
 # Content
 [Installation](#install-package)
