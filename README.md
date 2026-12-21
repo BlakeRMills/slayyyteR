@@ -1,4 +1,4 @@
-# slayyyteR <img align="right" src="PaletteImages/Examples/AllPalettesDark.png" width=360>
+# slayyyteR 
 Color palettes inspired by the music videos from Slayyyter's albums *WOR\$T GIRL IN AMERICA* and *wor\$t man in america*. There are 21 palettes, and 10 of them are colorblind-friendly.
 
 This is the sister package to [`MetBrewer`](https://github.com/BlakeRMills/MetBrewer) and [`MoMAColors`](https://github.com/BlakeRMills/MoMAColors). Structure of the package was based on coding from the [`PNWColors`](https://github.com/jakelawlor/PNWColors) and [`wesanderson`](https://github.com/karthik/wesanderson) packages.
